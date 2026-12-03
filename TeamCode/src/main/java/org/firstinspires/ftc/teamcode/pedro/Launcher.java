@@ -29,14 +29,18 @@ public class Launcher {
     }
 
     public double interp(double t) {
-        if (t < q1) {
-            double p = t / q1;
-            return m * p * p;
-        } else if (t < q2) {
-            double p = q2 - q1;
-            return (t - q1) / p;
-        } else {
-            return 1.0;
+        if (t >= 0) {
+            if (t < q1) {
+                double p = t / q1;
+                return m * p * p;
+            } else if (t < q2) {
+                double p = q2 - q1;
+                return (t - q1) / p;
+            } else {
+                return 1.0;
+            }
+        } else{
+            return -interp(-t);
         }
     }
 
@@ -56,24 +60,42 @@ public class Launcher {
         mainLauncher2.setVelocity(rpm * COUNTS_PER_REV / 60);
     }
 
-    private enum Turn {
-        TurnLeft,
-        DontTurn,
-        TurnRight,
+    private enum TurnDirection {
+        Left,
+        Stay,
+        Right,
     }
 
-    public Turn()
+    private double modDistance(double x, double y) {
+        return (x - y) % 360 - 180;
+    }
+
+    private TurnDirection getTurnDirection(double currentAngle, double targetAngle) {
+        double distance = modDistance(currentAngle, targetAngle);
+        if (distance < 0) {
+            return TurnDirection.Left;
+        } else if (distance > 0) {
+            return TurnDirection.Right;
+        } else {
+            return TurnDirection.Stay;
+        }
+    }
 
     public void updateAngle(double targetAngle) {
-        double shiftedAngle = targetAngle - 180.0; // angle, but shifted
         double currentAngle = getAngle();
-        if currentAngle < targetAngle {
-            mainLauncher.setPower()
+        double distance = modDistance(currentAngle, targetAngle);
+        switch (getTurnDirection(currentAngle, targetAngle)) {
+            case Left:
+            case Right:
+                mainLauncher.setPower(interp(distance));
+                break;
+            default:
+                break;
         }
     }
 
     public double getAngle() {
-        return map_value(turretEncoder.getVoltage(), 0.0, 3.3, 0.0, 360.0);
+        return mapValue(turretEncoder.getVoltage(), 0.0, 3.3, 0.0, 360.0);
     }
 
     public double mapValue(double value, double in_min, double in_max, double out_min, double out_max) {
