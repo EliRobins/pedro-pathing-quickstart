@@ -67,7 +67,7 @@ public class Launcher {
     }
 
     private double modDistance(double x, double y) {
-        return (x - y) % 360 - 180;
+        return (y-x) % 360 - 180;
     }
 
     private TurnDirection getTurnDirection(double currentAngle, double targetAngle) {
