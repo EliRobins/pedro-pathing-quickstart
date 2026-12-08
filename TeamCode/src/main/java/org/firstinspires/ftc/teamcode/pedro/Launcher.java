@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -21,6 +22,7 @@ public class Launcher {
     public Launcher(HardwareMap hardwareMap) {
         mainLauncher = hardwareMap.get(DcMotorEx.class, "mlf");
         mainLauncher2 = hardwareMap.get(DcMotorEx.class, "mlb");
+        mainLauncher.setDirection(DcMotorSimple.Direction.REVERSE);
         mainLauncher.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         mainLauncher2.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
 

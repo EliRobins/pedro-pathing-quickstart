@@ -23,8 +23,9 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     private static final double MAX_TURRET_POWER = 0.5;
     private static final double TURRET_STICK_DEADBAND = 0.05;
     private static final int PIPELINE_COUNT = 10;
+    private boolean pressable = true;
 
-    private DcMotor intake;
+    private DcMotor intake, transfer;
     private Launcher launcher;
     private Limelight limelight;
     private Limelight3A camera;
@@ -38,6 +39,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     @Override
     public void init() {
         intake = hardwareMap.tryGet(DcMotor.class, "intake");
+        transfer = hardwareMap.tryGet(DcMotor.class, "transfer");
         launcher = new Launcher(hardwareMap);
         launcher.stop();
 //        camera = hardwareMap.get(Limelight3A.class, "limelight");
@@ -56,19 +58,20 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     @Override
     public void start() {
         gamepad1.resetEdgeDetection();
+        camera.start();
     }
 
     @Override
     public void loop() {
         updateLauncher();
 
-        if (gamepad1.xWasPressed()) {
-            if (camera.isRunning()) {
-                camera.stop();
-            } else {
-                camera.start();
-            }
-        }
+//        if (gamepad1.xWasPressed()) {
+//            if (camera.isRunning()) {
+//                camera.stop();
+//            } else {
+//                camera.start();
+//            }
+        //}
         if (gamepad1.dpadLeftWasPressed()) {
             changePipeline(-1);
         } else if (gamepad1.dpadRightWasPressed()) {
@@ -76,23 +79,35 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         }
         showTelemetry();
         intake.setPower(Math.abs(gamepad1.left_stick_x) > TURRET_STICK_DEADBAND ? gamepad1.left_stick_x *.9 : 0.0);
+        if (gamepad1.x) {
+            transfer.setPower(0.7);
+        }
     }
 
     private void updateLauncher() {
-        double bothRpmChange = rpmChange(gamepad1.rightBumperWasPressed(), gamepad1.leftBumperWasPressed());
-        double rpmChange1 = rpmChange(gamepad1.dpadUpWasPressed(), gamepad1.dpadDownWasPressed());
-        double rpmChange2 = rpmChange(gamepad1.yWasPressed(), gamepad1.aWasPressed());
         if (gamepad1.b) {
             targetRpm1 = 0.0;
             targetRpm2 = 0.0;
             launcher.stop();
             return;
         }
-
-        targetRpm1 = Range.clip(targetRpm1 + bothRpmChange
-                + rpmChange1, 0.0, MAX_RPM);
-        targetRpm2 = Range.clip(targetRpm2 + bothRpmChange
-                + rpmChange2, 0.0, MAX_RPM);
+        if (gamepad1.rightBumperWasPressed() && pressable) {
+            if (targetRpm1 + RPM_STEP <= MAX_RPM && targetRpm2 + RPM_STEP <= MAX_RPM) {
+                pressable = false;
+                targetRpm1 += RPM_STEP;
+                targetRpm2 += RPM_STEP;
+            }
+        }
+        if (gamepad2.rightBumperWasPressed()) {
+            if (targetRpm1 + RPM_STEP <= MAX_RPM && targetRpm2 + RPM_STEP <= MAX_RPM) {
+                pressable = false;
+                targetRpm1 -= RPM_STEP;
+                targetRpm2 -= RPM_STEP;
+            }
+        }
+        if (!gamepad1.right_bumper && !gamepad1.left_bumper) {
+            pressable = true;
+        }
         launcher.setRPM(targetRpm1);
         launcher.setRPM2(targetRpm2);
 
