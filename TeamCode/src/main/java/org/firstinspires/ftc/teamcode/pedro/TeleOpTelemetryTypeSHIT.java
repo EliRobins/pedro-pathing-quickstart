@@ -58,7 +58,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     @Override
     public void start() {
         gamepad1.resetEdgeDetection();
-        camera.start();
+//        camera.start();
     }
 
     @Override
