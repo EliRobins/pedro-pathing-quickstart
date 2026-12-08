@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
+import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 
@@ -8,14 +9,14 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
 public class Limelight extends SubSystem{
     public enum HiveState {
         UNKNOWN,
         UPRIGHT,
         TIPPED
     }
-    private Limelight3A limelight;
+    private final Limelight3A limelight;
+    private LLResult latestResult;
     private HiveState redHiveState = HiveState.UNKNOWN;
     private HiveState blueHiveState = HiveState.UNKNOWN;
 
@@ -39,9 +40,20 @@ public class Limelight extends SubSystem{
     public Limelight(Limelight3A ll) {
         limelight = ll;
     }
-    private void updateHiveStates() {
-        List<LLResultTypes.FiducialResult> aprilTags = limelight.getLatestResult().getFiducialResults();
+    @Override
+    public void update() {
+        latestResult = limelight.isRunning() && limelight.isConnected()
+                ? limelight.getLatestResult() : null;
+        if (latestResult != null && latestResult.isValid()) {
+            updateHiveStates(latestResult.getFiducialResults());
+        }
+    }
 
+    public LLResult getLatestResult() {
+        return latestResult;
+    }
+
+    private void updateHiveStates(List<LLResultTypes.FiducialResult> aprilTags) {
         for (LLResultTypes.FiducialResult aprilTag : aprilTags) {
             int aprilTagId = aprilTag.getFiducialId();
 

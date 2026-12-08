@@ -1,28 +1,28 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
-import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.hardwareMap;
-
 import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.HardwareMap;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 public class Launcher {
     private final DcMotorEx mainLauncher, mainLauncher2;
     private final CRServo turretServo;
     private final AnalogInput turretEncoder;
-    private static final int COUNTS_PER_REV = 1;
 
     private final double q1 = 0.1; // first control point
     private final double q2 = 0.3; // second control point
     private final double m = 0.2; // height at which it switches
     private final double r = 1.0; // radius
 
-    public Launcher() {
-        mainLauncher = hardwareMap.get(DcMotorEx.class, "ml");
-        mainLauncher2 = hardwareMap.get(DcMotorEx.class, "ml2");
-        mainLauncher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        mainLauncher2.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+    public Launcher(HardwareMap hardwareMap) {
+        mainLauncher = hardwareMap.get(DcMotorEx.class, "mlf");
+        mainLauncher2 = hardwareMap.get(DcMotorEx.class, "mlb");
+        mainLauncher.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+        mainLauncher2.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
 
         turretEncoder = hardwareMap.get(AnalogInput.class, "turretEncoder");
         turretServo = hardwareMap.get(CRServo.class, "turretServo");
@@ -45,19 +45,19 @@ public class Launcher {
     }
 
     public double getRPM() {
-        return mainLauncher.getVelocity() * 60 / COUNTS_PER_REV;
+        return mainLauncher.getVelocity() * 60.0 / mainLauncher.getMotorType().getTicksPerRev();
     }
 
     public double getRPM2() {
-        return mainLauncher2.getVelocity() * 60 / COUNTS_PER_REV;
+        return mainLauncher2.getVelocity() * 60.0 / mainLauncher2.getMotorType().getTicksPerRev();
     }
 
     public void setRPM(double rpm) {
-        mainLauncher.setVelocity(rpm * COUNTS_PER_REV / 60);
+        mainLauncher.setVelocity(rpm * mainLauncher.getMotorType().getTicksPerRev() / 60.0);
     }
 
     public void setRPM2(double rpm) {
-        mainLauncher2.setVelocity(rpm * COUNTS_PER_REV / 60);
+        mainLauncher2.setVelocity(rpm * mainLauncher2.getMotorType().getTicksPerRev() / 60.0);
     }
 
     private enum TurnDirection {
@@ -66,8 +66,8 @@ public class Launcher {
         Right,
     }
 
-    private double modDistance(double x, double y) {
-        return (y-x) % 360 - 180;
+    private double modDistance(double currentAngle, double targetAngle) {
+        return AngleUnit.normalizeDegrees(targetAngle - currentAngle);
     }
 
     private TurnDirection getTurnDirection(double currentAngle, double targetAngle) {
@@ -87,7 +87,7 @@ public class Launcher {
         switch (getTurnDirection(currentAngle, targetAngle)) {
             case Left:
             case Right:
-                mainLauncher.setPower(interp(distance));
+                turretServo.setPower(interp(distance));
                 break;
             default:
                 break;
@@ -95,7 +95,25 @@ public class Launcher {
     }
 
     public double getAngle() {
-        return mapValue(turretEncoder.getVoltage(), 0.0, 3.3, 0.0, 360.0);
+        return mapValue(getTurretEncoderVoltage(), 0.0, 3.3, 0.0, 360.0);
+    }
+
+    public double getTurretEncoderVoltage() {
+        return turretEncoder.getVoltage();
+    }
+
+    public void setTurretPower(double power) {
+        turretServo.setPower(power);
+    }
+
+    public double getTurretPower() {
+        return turretServo.getPower();
+    }
+
+    public void stop() {
+        mainLauncher.setPower(0.0);
+        mainLauncher2.setPower(0.0);
+        setTurretPower(0.0);
     }
 
     public double mapValue(double value, double in_min, double in_max, double out_min, double out_max) {
