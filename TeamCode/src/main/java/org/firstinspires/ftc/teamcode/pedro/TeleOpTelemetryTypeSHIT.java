@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
+import static java.lang.Math.PI;
+import static java.lang.Math.atan2;
+
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
@@ -35,6 +38,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     private int requestedPipeline;
     private double targetRpm1;
     private double targetRpm2;
+    private boolean mode;
 
     @Override
     public void init() {
@@ -82,6 +86,8 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         if (gamepad1.x) {
             transfer.setPower(0.7);
         }
+
+        double angle = 180 * atan2(gamepad1.left_stick_y, gamepad1.left_stick_x) / PI;
     }
 
     private void updateLauncher() {
