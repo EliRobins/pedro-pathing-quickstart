@@ -71,7 +71,7 @@ public class Launcher {
     }
 
     private double modDistance(double currentAngle, double targetAngle) {
-        return AngleUnit.normalizeDegrees(targetAngle - currentAngle);
+        return AngleUnit.normalizeDegrees(targetAngle - currentAngle) / 180.0;
     }
 
     private TurnDirection getTurnDirection(double currentAngle, double targetAngle) {
