@@ -81,7 +81,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     @Override
     public void loop() {
         if(gamepad1.aWasPressed()) {
-            powMode = !powMode
+            powMode = !powMode;
         }
         if(Math.abs(gamepad1.left_stick_x) > 0.1 && Math.abs(gamepad1.left_stick_y) > 0.1) {
             double angle = Math.atan2(gamepad1.left_stick_x, gamepad1.left_stick_y);
