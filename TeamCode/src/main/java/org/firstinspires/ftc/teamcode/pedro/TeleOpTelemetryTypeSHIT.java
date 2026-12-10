@@ -36,6 +36,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     private static final int PIPELINE_COUNT = 10;
     private static final Vector2D RED_HIVE = Vector2D.cartesian(57,56);
     private boolean pressable = true;
+    private boolean powMode = false;
     private Drivetrain drivetrain;
 
     private DcMotor intake, transfer;
@@ -79,8 +80,11 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
 
     @Override
     public void loop() {
+        if(gamepad1.aWasPressed()) {
+            powMode = !powMode
+        }
         if(Math.abs(gamepad1.left_stick_x) > 0.1 && Math.abs(gamepad1.left_stick_y) > 0.1) {
-            double angle = Math.atan2(gamepad1.right_stick_y, gamepad1.right_stick_x);
+            double angle = Math.atan2(gamepad1.left_stick_x, gamepad1.left_stick_y);
             launcher.updateAngle(Math.toDegrees(angle));
         }
         updateLauncher();
@@ -135,9 +139,10 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         }
         launcher.setRPM(targetRpm1);
         launcher.setRPM2(targetRpm2);
-
-        double pow = gamepad1.right_trigger;
-        launcher.setTurretPower(Math.abs(pow) > TURRET_STICK_DEADBAND ? pow * MAX_TURRET_POWER : 0.0);
+        if (powMode) {
+            double pow = gamepad1.right_trigger;
+            launcher.setTurretPower(Math.abs(pow) > TURRET_STICK_DEADBAND ? pow * MAX_TURRET_POWER : 0.0);
+        }
     }
 
     private void changePipeline(int direction) {
@@ -160,7 +165,8 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     }
 
     private void showTelemetry() {
-        telemetry.addData("tjin", launcher.findPowers(Math.toDegrees(Math.atan2(gamepad1.right_stick_y, gamepad1.right_stick_x))));
+        telemetry.addData("powMode", powMode);
+        telemetry.addData("tjin", launcher.findPowers(Math.toDegrees(Math.atan2(gamepad1.left_stick_x, gamepad1.left_stick_y))));
         telemetry.addData("Distance to hive (for tuning)",  Vector2D.cartesian(pinpoint.getPosition().getX(DistanceUnit.INCH), pinpoint.getPosition().getY(DistanceUnit.INCH)).distance((RED_HIVE)));
         telemetry.addData("same shit but limelight", Vector2D.cartesian(camera.getLatestResult().getBotpose().getPosition().x, camera.getLatestResult().getBotpose().getPosition().y).distance(RED_HIVE));
         telemetry.addLine("D-pad up/down: ML  |  Y/A: ML2  |  Bumpers: both RPMs");
