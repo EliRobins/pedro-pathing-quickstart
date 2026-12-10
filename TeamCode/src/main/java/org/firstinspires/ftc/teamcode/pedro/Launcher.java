@@ -39,7 +39,7 @@ public class Launcher {
                 return m * p * p;
             } else if (t < q2) {
                 double p = q2 - q1;
-                return (t - q1) / p;
+                return m + (1.0 - m) * (t - q1) / p;
             } else {
                 return 1.0;
             }
