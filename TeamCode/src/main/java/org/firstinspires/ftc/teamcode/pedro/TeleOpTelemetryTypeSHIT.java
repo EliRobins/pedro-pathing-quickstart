@@ -1,15 +1,12 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
-<<<<<<< Updated upstream
 import static java.lang.Math.PI;
 import static java.lang.Math.atan2;
 
-=======
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.drivetrain.Drivetrain;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
->>>>>>> Stashed changes
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
@@ -105,16 +102,11 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         if (gamepad1.x) {
             transfer.setPower(0.7);
         }
-<<<<<<< Updated upstream
-
-        double angle = 180 * atan2(gamepad1.left_stick_y, gamepad1.left_stick_x) / PI;
-=======
         drivetrain.drive(new DrivePowers(
                 gamepad1.left_stick_y,
                 -gamepad1.left_stick_x,
                 -gamepad1.right_stick_x
         ), true);
->>>>>>> Stashed changes
     }
 
     private void updateLauncher() {
