@@ -16,8 +16,8 @@ public class Launcher {
     private final CRServo turretServo;
     private final AnalogInput turretEncoder;
 
-    private final double q1 = 0.1; // first control point
-    private final double q2 = 0.8; // second control point
+    private final double q1 = 0.01; // first control point
+    private final double q2 = 0.1; // second control point
     private final double m = 0.2; // height at which it switches
     private final double epsilon = 0.1;
     private final double r = 1.0; // radius
