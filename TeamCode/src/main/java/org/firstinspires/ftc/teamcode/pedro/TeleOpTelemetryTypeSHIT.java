@@ -1,8 +1,15 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
+<<<<<<< Updated upstream
 import static java.lang.Math.PI;
 import static java.lang.Math.atan2;
 
+=======
+import com.pedropathing.drivetrain.DrivePowers;
+import com.pedropathing.drivetrain.Drivetrain;
+import com.pedropathing.math.Vector2D;
+import com.pedropathing.revhub.drivetrains.Mecanum;
+>>>>>>> Stashed changes
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
@@ -10,11 +17,15 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 
+import java.util.Vector;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -26,7 +37,9 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     private static final double MAX_TURRET_POWER = 0.5;
     private static final double TURRET_STICK_DEADBAND = 0.05;
     private static final int PIPELINE_COUNT = 10;
+    private static final Vector2D RED_HIVE = Vector2D.cartesian(57,56);
     private boolean pressable = true;
+    private Drivetrain drivetrain;
 
     private DcMotor intake, transfer;
     private Launcher launcher;
@@ -42,15 +55,17 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
 
     @Override
     public void init() {
+        drivetrain = new Mecanum(hardwareMap, Constants.drivetrainConfig);
         intake = hardwareMap.tryGet(DcMotor.class, "intake");
+        intake.setDirection(DcMotorSimple.Direction.REVERSE);
         transfer = hardwareMap.tryGet(DcMotor.class, "transfer");
         launcher = new Launcher(hardwareMap);
         launcher.stop();
-//        camera = hardwareMap.get(Limelight3A.class, "limelight");
-//        limelight = new Limelight(camera);
+        camera = hardwareMap.get(Limelight3A.class, "limelight");
+        limelight = new Limelight(camera);
         pinpoint = hardwareMap.tryGet(GoBildaPinpointDriver.class, "pinpoint");
-//        cameraExecutor = Executors.newSingleThreadExecutor();
-//        camera.start();
+        cameraExecutor = Executors.newSingleThreadExecutor();
+        camera.start();
 
     }
 
@@ -62,11 +77,15 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     @Override
     public void start() {
         gamepad1.resetEdgeDetection();
-//        camera.start();
+        camera.start();
     }
 
     @Override
     public void loop() {
+        if(Math.abs(gamepad1.left_stick_x) > 0.1 && Math.abs(gamepad1.left_stick_y) > 0.1) {
+            double angle = Math.atan2(gamepad1.right_stick_y, gamepad1.right_stick_x);
+            launcher.updateAngle(Math.toDegrees(angle));
+        }
         updateLauncher();
 
 //        if (gamepad1.xWasPressed()) {
@@ -82,12 +101,20 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
             changePipeline(1);
         }
         showTelemetry();
-        intake.setPower(Math.abs(gamepad1.left_stick_x) > TURRET_STICK_DEADBAND ? gamepad1.left_stick_x *.9 : 0.0);
+        intake.setPower(Math.abs(gamepad1.left_trigger) > TURRET_STICK_DEADBAND ? gamepad1.left_trigger *.9 : 0.0);
         if (gamepad1.x) {
             transfer.setPower(0.7);
         }
+<<<<<<< Updated upstream
 
         double angle = 180 * atan2(gamepad1.left_stick_y, gamepad1.left_stick_x) / PI;
+=======
+        drivetrain.drive(new DrivePowers(
+                gamepad1.left_stick_y,
+                -gamepad1.left_stick_x,
+                -gamepad1.right_stick_x
+        ), true);
+>>>>>>> Stashed changes
     }
 
     private void updateLauncher() {
@@ -117,12 +144,8 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         launcher.setRPM(targetRpm1);
         launcher.setRPM2(targetRpm2);
 
-        double stick = gamepad1.right_stick_x;
-        launcher.setTurretPower(Math.abs(stick) > TURRET_STICK_DEADBAND ? stick * MAX_TURRET_POWER : 0.0);
-    }
-
-    private double rpmChange(boolean increase, boolean decrease) {
-        return (increase ? RPM_STEP : 0.0) - (decrease ? RPM_STEP : 0.0);
+        double pow = gamepad1.right_trigger;
+        launcher.setTurretPower(Math.abs(pow) > TURRET_STICK_DEADBAND ? pow * MAX_TURRET_POWER : 0.0);
     }
 
     private void changePipeline(int direction) {
@@ -145,6 +168,9 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     }
 
     private void showTelemetry() {
+        telemetry.addData("tjin", launcher.findPowers(Math.toDegrees(Math.atan2(gamepad1.right_stick_y, gamepad1.right_stick_x))));
+        telemetry.addData("Distance to hive (for tuning)",  Vector2D.cartesian(pinpoint.getPosition().getX(DistanceUnit.INCH), pinpoint.getPosition().getY(DistanceUnit.INCH)).distance((RED_HIVE)));
+        telemetry.addData("same shit but limelight", Vector2D.cartesian(camera.getLatestResult().getBotpose().getPosition().x, camera.getLatestResult().getBotpose().getPosition().y).distance(RED_HIVE));
         telemetry.addLine("D-pad up/down: ML  |  Y/A: ML2  |  Bumpers: both RPMs");
         telemetry.addLine("Right stick X: turret  |  B: stop launcher and turret");
         telemetry.addLine("D-pad left/right: pipeline  |  X: pause/resume camera");
@@ -163,12 +189,13 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
             telemetry.addData("Robot heading (Pinpoint)", "%.1f deg", pinpoint.getHeading(AngleUnit.DEGREES));
         }
 
-//        showLimelightTelemetry();
+        showLimelightTelemetry();
         telemetry.update();
     }
 
     private void showLimelightTelemetry() {
         limelight.update();
+
         LLResult result = limelight.getLatestResult();
         telemetry.addData("Limelight polling", camera.isRunning());
         telemetry.addData("Limelight connected", camera.isConnected());

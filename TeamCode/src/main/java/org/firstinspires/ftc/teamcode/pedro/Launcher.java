@@ -10,12 +10,14 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 public class Launcher {
+    private static final double TICKS_PER_REV = 28.0; // 1:1, 6000 RPM Yellow Jacket
+
     private final DcMotorEx mainLauncher, mainLauncher2;
     private final CRServo turretServo;
     private final AnalogInput turretEncoder;
 
     private final double q1 = 0.1; // first control point
-    private final double q2 = 0.3; // second control point
+    private final double q2 = 0.8; // second control point
     private final double m = 0.2; // height at which it switches
     private final double r = 1.0; // radius
 
@@ -47,19 +49,19 @@ public class Launcher {
     }
 
     public double getRPM() {
-        return mainLauncher.getVelocity() * 60.0 / mainLauncher.getMotorType().getTicksPerRev();
+        return mainLauncher.getVelocity() * 60.0 / TICKS_PER_REV;
     }
 
     public double getRPM2() {
-        return mainLauncher2.getVelocity() * 60.0 / mainLauncher2.getMotorType().getTicksPerRev();
+        return mainLauncher2.getVelocity() * 60.0 / TICKS_PER_REV;
     }
 
     public void setRPM(double rpm) {
-        mainLauncher.setVelocity(rpm * mainLauncher.getMotorType().getTicksPerRev() / 60.0);
+        mainLauncher.setVelocity(rpm * TICKS_PER_REV / 60.0);
     }
 
     public void setRPM2(double rpm) {
-        mainLauncher2.setVelocity(rpm * mainLauncher2.getMotorType().getTicksPerRev() / 60.0);
+        mainLauncher2.setVelocity(rpm * TICKS_PER_REV / 60.0);
     }
 
     private enum TurnDirection {
@@ -93,6 +95,17 @@ public class Launcher {
                 break;
             default:
                 break;
+        }
+    }
+    public double findPowers(double targetAngle) {
+        double currentAngle = getAngle();
+        double distance = modDistance(currentAngle, targetAngle);
+        switch (getTurnDirection(currentAngle, targetAngle)) {
+            case Left:
+            case Right:
+                return interp(distance);
+            default:
+                return 0;
         }
     }
 

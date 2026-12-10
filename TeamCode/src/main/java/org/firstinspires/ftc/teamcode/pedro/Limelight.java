@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 public class Limelight extends SubSystem{
+    private static final long MAX_FRAME_AGE_MS = 250;
+
     public enum HiveState {
         UNKNOWN,
         UPRIGHT,
@@ -51,6 +53,22 @@ public class Limelight extends SubSystem{
 
     public LLResult getLatestResult() {
         return latestResult;
+    }
+
+    public LLResultTypes.FiducialResult getRedFrontHiveTag() {
+        if (latestResult == null || !latestResult.isValid()
+                || latestResult.getStaleness() > MAX_FRAME_AGE_MS) {
+            return null;
+        }
+
+        LLResultTypes.FiducialResult bestTag = null;
+        for (LLResultTypes.FiducialResult tag : latestResult.getFiducialResults()) {
+            if (redHiveFront.contains(tag.getFiducialId())
+                    && (bestTag == null || tag.getTargetArea() > bestTag.getTargetArea())) {
+                bestTag = tag;
+            }
+        }
+        return bestTag;
     }
 
     private void updateHiveStates(List<LLResultTypes.FiducialResult> aprilTags) {
