@@ -94,9 +94,11 @@ public class Launcher {
                 turretServo.setPower(interp(distance));
                 break;
             default:
+                turretServo.setPower(0.0);
                 break;
         }
     }
+
     public double findPowers(double targetAngle) {
         double currentAngle = getAngle();
         double distance = modDistance(currentAngle, targetAngle);
