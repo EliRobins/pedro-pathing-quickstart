@@ -79,7 +79,12 @@ public class Launcher {
     public double findPowers(double targetAngle) {
         double currentAngle = getAngle();
         double distance = modDistance(currentAngle, targetAngle);
-        return interp(distance);
+        double targetPower = interp(distance);
+        if (Math.abs(targetPower - turretServo.getPower()) > epsilon) {
+            return targetPower;
+        } else {
+            return -5;
+        }
     }
 
     public double getAngle() {

@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 
 @TeleOp(name = "Launcher and Limelight TeleOp", group = "Tests")
 public class TeleOpTelemetryTypeSHIT extends OpMode {
-    private static final double RPM_STEP = 100.0;
+    private static final double RPM_STEP = 50.0;
     private static final double MAX_RPM = 6000.0;
     private static final double MAX_TURRET_POWER = 0.5;
     private static final double TURRET_STICK_DEADBAND = 0.05;
@@ -37,6 +37,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     private static final Vector2D RED_HIVE = Vector2D.cartesian(57,56);
     private boolean pressable = true;
     private boolean powMode = false;
+    private double lastAngle;
     private Drivetrain drivetrain;
 
     private DcMotor intake, transfer;
@@ -64,8 +65,14 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         pinpoint = hardwareMap.tryGet(GoBildaPinpointDriver.class, "pinpoint");
         cameraExecutor = Executors.newSingleThreadExecutor();
         camera.start();
-
+        lastAngle = launcher.getAngle();
+        pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.REVERSED, GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        pinpoint.setPosition(new Pose2D(
+                DistanceUnit.INCH, 6, 6,
+                AngleUnit.DEGREES, 90.0));
     }
+
+
 
     @Override
     public void init_loop() {
@@ -83,10 +90,10 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         if(gamepad1.aWasPressed()) {
             powMode = !powMode;
         }
-        if(Math.abs(gamepad1.left_stick_x) > 0.1 && Math.abs(gamepad1.left_stick_y) > 0.1) {
-            double angle = Math.atan2(gamepad1.left_stick_x, gamepad1.left_stick_y);
-            launcher.updateAngle(Math.toDegrees(angle));
+        if((Math.abs(gamepad1.left_stick_x) > 0.1 && Math.abs(gamepad1.left_stick_y) > 0.1) || (Math.abs(gamepad1.left_stick_x) > 0.5 || Math.abs(gamepad1.left_stick_y) > 0.5)) {
+            lastAngle = Math.atan2(gamepad1.left_stick_x, gamepad1.left_stick_y);
         }
+        launcher.updateAngle(lastAngle);
         updateLauncher();
 
 //        if (gamepad1.xWasPressed()) {
@@ -165,6 +172,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     }
 
     private void showTelemetry() {
+        telemetry.addData("servo pow", launcher.getTurretPower());
         telemetry.addData("powMode", powMode);
         telemetry.addData("tjin", launcher.findPowers(Math.toDegrees(Math.atan2(gamepad1.left_stick_x, gamepad1.left_stick_y))));
         telemetry.addData("Distance to hive (for tuning)",  Vector2D.cartesian(pinpoint.getPosition().getX(DistanceUnit.INCH), pinpoint.getPosition().getY(DistanceUnit.INCH)).distance((RED_HIVE)));
