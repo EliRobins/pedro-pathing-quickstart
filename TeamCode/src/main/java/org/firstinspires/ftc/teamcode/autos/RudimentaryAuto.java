@@ -17,11 +17,14 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.pedro.Launcher;
 
 @Autonomous(name = "AutoPath", group = "Autonomous")
 public class RudimentaryAuto extends LinearOpMode {
 
     private Follower follower;
+    private Launcher launcher;
+    private double targetAngle = 0;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
@@ -43,9 +46,24 @@ public class RudimentaryAuto extends LinearOpMode {
     public Command autoRoutine() {
         return sequential(
                 follow(follower, path1()),
+
+                instant(() -> {
+                   launcher.setRPM(3000);
+                }),
+
                 follow(follower, path2()),
+
+                instant(() -> {
+                    targetAngle = 90;
+                }),
+
                 follow(follower, path3()),
                 follow(follower, path4()),
+
+                instant(() -> {
+                    launcher.setRPM(0);
+                }),
+
                 follow(follower, path5())
         );
     }
@@ -54,6 +72,7 @@ public class RudimentaryAuto extends LinearOpMode {
     public void runOpMode() {
         Scheduler.reset();
         follower = Constants.create(hardwareMap);
+        launcher = new Launcher(hardwareMap);
         follower.setPose(start);
         follower.update();
 
@@ -63,6 +82,8 @@ public class RudimentaryAuto extends LinearOpMode {
         while (opModeIsActive()) {
             follower.update();
             Scheduler.execute();
+
+            launcher.updateAngle(targetAngle);
 
             telemetry.addData("x", follower.pose().x());
             telemetry.addData("y", follower.pose().y());
