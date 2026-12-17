@@ -15,12 +15,14 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
+import org.firstinspires.ftc.robotcore.external.navigation.Position;
 
 import java.util.Vector;
 import java.util.concurrent.CompletableFuture;
@@ -34,14 +36,17 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     private static final double MAX_TURRET_POWER = 0.5;
     private static final double TURRET_STICK_DEADBAND = 0.05;
     private static final int PIPELINE_COUNT = 10;
-    private static final Vector2D RED_HIVE = Vector2D.cartesian(57,56);
+    private static final Vector2D RED_HIVE = Vector2D.cartesian(57.5,55.5);
     private boolean pressable = true;
+    private int neg = 1;
     private boolean powMode = false;
     private double lastAngle;
     private Drivetrain drivetrain;
 
+
     private DcMotor intake, transfer;
     private Launcher launcher;
+    private Servo stopper;
     private Limelight limelight;
     private Limelight3A camera;
     private GoBildaPinpointDriver pinpoint;
@@ -54,6 +59,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
 
     @Override
     public void init() {
+        stopper = hardwareMap.get(Servo.class, "stopper");
         drivetrain = new Mecanum(hardwareMap, Constants.drivetrainConfig);
         intake = hardwareMap.tryGet(DcMotor.class, "intake");
         intake.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -66,10 +72,14 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         cameraExecutor = Executors.newSingleThreadExecutor();
         camera.start();
         lastAngle = launcher.getAngle();
-        pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.REVERSED, GoBildaPinpointDriver.EncoderDirection.FORWARD);
-        pinpoint.setPosition(new Pose2D(
-                DistanceUnit.INCH, 6, 6,
-                AngleUnit.DEGREES, 90.0));
+        if (pinpoint != null) {
+            pinpoint.setOffsets(1.2827140327513689,2.40526785062054,DistanceUnit.INCH);
+            pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+            pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.REVERSED, GoBildaPinpointDriver.EncoderDirection.FORWARD);
+            pinpoint.setPosition(new Pose2D(
+                    DistanceUnit.INCH, 9, 7.5,
+                    AngleUnit.DEGREES, 90.0));
+        }
     }
 
 
@@ -87,13 +97,19 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
 
     @Override
     public void loop() {
+        if(gamepad1.yWasPressed()) {
+            stopper.setPosition(stopper.getPosition() +(neg*.125));
+            neg = -neg;
+        }
         if(gamepad1.aWasPressed()) {
             powMode = !powMode;
         }
-        if((Math.abs(gamepad1.left_stick_x) > 0.1 && Math.abs(gamepad1.left_stick_y) > 0.1) || (Math.abs(gamepad1.left_stick_x) > 0.5 || Math.abs(gamepad1.left_stick_y) > 0.5)) {
-            lastAngle = Math.atan2(gamepad1.left_stick_x, gamepad1.left_stick_y);
+        if((Math.abs(gamepad1.left_stick_x) > 0.5 || Math.abs(gamepad1.left_stick_y) > 0.5)) {
+            lastAngle = Math.toDegrees(Math.atan2(gamepad1.left_stick_y, gamepad1.left_stick_x));
         }
-        launcher.updateAngle(lastAngle);
+        if(!powMode) {
+            launcher.updateAngle(lastAngle);
+        }
         updateLauncher();
 
 //        if (gamepad1.xWasPressed()) {
@@ -134,8 +150,8 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
                 targetRpm2 += RPM_STEP;
             }
         }
-        if (gamepad2.rightBumperWasPressed()) {
-            if (targetRpm1 + RPM_STEP <= MAX_RPM && targetRpm2 + RPM_STEP <= MAX_RPM) {
+        if (gamepad2.leftBumperWasPressed()) {
+            if (targetRpm1 - RPM_STEP >= 0 && targetRpm2 - RPM_STEP >= 0) {
                 pressable = false;
                 targetRpm1 -= RPM_STEP;
                 targetRpm2 -= RPM_STEP;
@@ -172,11 +188,12 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     }
 
     private void showTelemetry() {
+        telemetry.addData("stop class", stopper.getClass());
+        telemetry.addData("stop pos", stopper.getPosition());
+        telemetry.addData("last angle", lastAngle);
         telemetry.addData("servo pow", launcher.getTurretPower());
         telemetry.addData("powMode", powMode);
-        telemetry.addData("tjin", launcher.findPowers(Math.toDegrees(Math.atan2(gamepad1.left_stick_x, gamepad1.left_stick_y))));
-        telemetry.addData("Distance to hive (for tuning)",  Vector2D.cartesian(pinpoint.getPosition().getX(DistanceUnit.INCH), pinpoint.getPosition().getY(DistanceUnit.INCH)).distance((RED_HIVE)));
-        telemetry.addData("same shit but limelight", Vector2D.cartesian(camera.getLatestResult().getBotpose().getPosition().x, camera.getLatestResult().getBotpose().getPosition().y).distance(RED_HIVE));
+        telemetry.addData("tjin", launcher.findPowers(Math.toDegrees(Math.atan2(gamepad1.left_stick_y, gamepad1.left_stick_x))));
         telemetry.addLine("D-pad up/down: ML  |  Y/A: ML2  |  Bumpers: both RPMs");
         telemetry.addLine("Right stick X: turret  |  B: stop launcher and turret");
         telemetry.addLine("D-pad left/right: pipeline  |  X: pause/resume camera");
@@ -191,6 +208,9 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
             telemetry.addData("Robot heading", "Pinpoint unavailable");
         } else {
             pinpoint.update();
+            Pose2D pose = pinpoint.getPosition();
+            Vector2D robot = Vector2D.cartesian(pose.getX(DistanceUnit.INCH), pose.getY(DistanceUnit.INCH));
+            telemetry.addData("Red front hive (Pinpoint)", "%.1f in", robot.distance(RED_HIVE));
             telemetry.addData("Pinpoint status", pinpoint.getDeviceStatus());
             telemetry.addData("Robot heading (Pinpoint)", "%.1f deg", pinpoint.getHeading(AngleUnit.DEGREES));
         }
@@ -214,6 +234,14 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         }
         telemetry.addData("Red hive (last seen)", limelight.getHiveState(Robot.Alliance.RED));
         telemetry.addData("Blue hive (last seen)", limelight.getHiveState(Robot.Alliance.BLUE));
+        LLResultTypes.FiducialResult redTag = limelight.getRedFrontHiveTag();
+        if (redTag == null) {
+            telemetry.addData("Red front tag (Limelight)", "No fresh 3D pose");
+        } else {
+            Position tag = redTag.getTargetPoseRobotSpace().getPosition().toUnit(DistanceUnit.INCH);
+            telemetry.addData("Red front tag (Limelight)", "#%d, %.1f in horizontal",
+                    redTag.getFiducialId(), Math.hypot(tag.x, tag.y));
+        }
         if (result == null) {
             return;
         }
@@ -229,13 +257,14 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
                 result.getTx(), result.getTy(), result.getTa());
         telemetry.addData("AprilTag count", result.getFiducialResults().size());
         for (LLResultTypes.FiducialResult tag : result.getFiducialResults()) {
-            telemetry.addData("AprilTag " + tag.getFiducialId(), "tx %.2f deg, ty %.2f deg",
-                    tag.getTargetXDegrees(), tag.getTargetYDegrees());
+            double height = tag.getTargetPoseRobotSpace().getPosition().toUnit(DistanceUnit.INCH).z;
+            telemetry.addData("AprilTag " + tag.getFiducialId(), "tx %.2f deg, ty %.2f deg, z %.1f in",
+                    tag.getTargetXDegrees(), tag.getTargetYDegrees(), height);
         }
 
         if (result.getBotposeTagCount() > 0) {
             Pose3D pose = result.getBotpose();
-            telemetry.addData("Limelight robot pose", "x %.2f m, y %.2f m, heading %.1f deg",
+            telemetry.addData("Limelight raw botpose", "x %.2f m, y %.2f m, heading %.1f deg",
                     pose.getPosition().x, pose.getPosition().y, pose.getOrientation().getYaw(AngleUnit.DEGREES));
         }
     }
