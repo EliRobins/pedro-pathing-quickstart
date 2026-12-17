@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
@@ -67,14 +68,26 @@ public class Launcher {
         return AngleUnit.normalizeDegrees(targetAngle - currentAngle) / 180.0;
     }
 
-    public void updateAngle(double targetAngle) {
-        double currentAngle = getAngle();
-        double distance = modDistance(currentAngle, targetAngle);
-        double targetPower = interp(distance);
-        if (Math.abs(targetPower - turretServo.getPower()) > epsilon) {
-            turretServo.setPower(targetPower);
-        }
+//    public void updateAngle(double targetAngle) {
+//        double currentAngle = getAngle();
+//        double distance = modDistance(currentAngle, targetAngle);
+//        double targetPower = interp(distance);
+//        if (Math.abs(targetPower - turretServo.getPower()) > epsilon) {
+//            turretServo.setPower(targetPower);
+//        }
+//    }
+public void updateAngle(double targetAngle) {
+    double error = AngleUnit.normalizeDegrees(targetAngle - getAngle());
+
+    double kP = 0.012;
+    double power = Range.clip(error * kP, -0.7, 0.7);
+
+    if (Math.abs(error) < 2.0) {
+        power = 0.0;
     }
+
+    turretServo.setPower(power);
+}
 
     public double findPowers(double targetAngle) {
         double currentAngle = getAngle();

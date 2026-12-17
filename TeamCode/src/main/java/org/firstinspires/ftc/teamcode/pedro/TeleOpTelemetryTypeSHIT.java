@@ -39,7 +39,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     private static final Vector2D RED_HIVE = Vector2D.cartesian(57.5,55.5);
     private boolean pressable = true;
     private int neg = 1;
-    private boolean powMode = false;
+    private int powMode = 0;
     private double lastAngle;
     private Drivetrain drivetrain;
 
@@ -102,14 +102,20 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
             neg = -neg;
         }
         if(gamepad1.aWasPressed()) {
-            powMode = !powMode;
+            powMode += 1;
         }
-        if((Math.abs(gamepad1.left_stick_x) > 0.5 || Math.abs(gamepad1.left_stick_y) > 0.5)) {
+        if(((Math.abs(gamepad1.left_stick_x) > 0.5 || Math.abs(gamepad1.left_stick_y) > 0.5)) && (powMode % 3 ==0)) {
             lastAngle = Math.toDegrees(Math.atan2(gamepad1.left_stick_y, gamepad1.left_stick_x));
         }
-        if(!powMode) {
+        if (powMode % 3 == 2) {
+            Pose2D pose = pinpoint.getPosition();
+            Vector2D robot = Vector2D.cartesian(pose.getX(DistanceUnit.INCH), pose.getY(DistanceUnit.INCH));
+            lastAngle = Math.toDegrees(Math.atan2(RED_HIVE.y() - robot.y(), RED_HIVE.x() - robot.x()));
+        }
+        if(powMode % 3 != 1) {
             launcher.updateAngle(lastAngle);
         }
+
         updateLauncher();
 
 //        if (gamepad1.xWasPressed()) {
@@ -162,7 +168,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         }
         launcher.setRPM(targetRpm1);
         launcher.setRPM2(targetRpm2);
-        if (powMode) {
+        if (powMode % 3 == 1) {
             double pow = gamepad1.right_trigger;
             launcher.setTurretPower(Math.abs(pow) > TURRET_STICK_DEADBAND ? pow * MAX_TURRET_POWER : 0.0);
         }
