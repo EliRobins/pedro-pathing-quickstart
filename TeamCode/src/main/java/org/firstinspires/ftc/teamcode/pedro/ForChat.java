@@ -246,6 +246,8 @@ public class ForChat extends OpMode {
             telemetry.addData("Turret target", "%.1f deg", (lastAngle % 360.0 + 360.0) % 360.0);
             telemetry.addData("Turret error", "%+.1f deg", AngleUnit.normalizeDegrees(lastAngle - turretAngle));
             telemetry.addData("Last reversal", lastReversal);
+        } else {
+            telemetry.addData("Encoder from forward", "%+.1f deg", AngleUnit.normalizeDegrees(turretAngle - forwardAngle));
         }
         telemetry.addLine("D-pad up/down: ML  |  Y/A: ML2  |  Bumpers: both RPMs");
         telemetry.addLine("A: 0 left stick / 1 right trigger / 2 red hive  |  B: stop launcher and turret");

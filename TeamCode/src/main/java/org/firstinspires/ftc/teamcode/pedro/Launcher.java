@@ -17,7 +17,7 @@ public class Launcher {
     private final CRServo turretServo;
     private final AnalogInput turretEncoder;
 
-    private final double q1 = 0.1; // first control point
+    private final double q1 = 2.0 / 60; // first control point
     private final double q2 = 0.4; // second control point
     private final double m = 0.5; // height at which it switches
     private final double epsilon = 0.1;
@@ -78,8 +78,8 @@ public class Launcher {
     }
     public void updateAngleChat(double targetAngle, double turretAngle) {
         double error = AngleUnit.normalizeDegrees(targetAngle - turretAngle);
-        // Positive power increases the encoder angle.
-        double power = Range.clip(0.004 * error, -0.35, 0.35);
+        // Match updateAngle's servo direction while keeping target-minus-measured telemetry.
+        double power = Range.clip(-0.004 * error, -0.35, 0.35);
         turretServo.setPower(Math.abs(error) <= 2.0 ? 0.0 : power);
     }
 

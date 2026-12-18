@@ -41,7 +41,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     private boolean auto = false;
     private int neg = -1;
     private int powMode = 0;
-    private double lastAngle;
+    private double lastAngle, forwardAngle;
     private Drivetrain drivetrain;
 
 
@@ -94,10 +94,17 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     public void start() {
         gamepad1.resetEdgeDetection();
         camera.start();
+        forwardAngle = launcher.getAngle();
     }
 
     @Override
     public void loop() {
+        if(gamepad1.left_stick_button) {
+            auto = true;
+        }
+        if (gamepad1.right_stick_button) {
+            auto = false;
+        }
         if(gamepad1.yWasPressed()) {
             stopper.setPosition(stopper.getPosition() +(neg*.16));
             neg = -neg;
@@ -111,7 +118,13 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         if (powMode % 3 == 2) {
             Pose2D pose = pinpoint.getPosition();
             Vector2D robot = Vector2D.cartesian(pose.getX(DistanceUnit.INCH), pose.getY(DistanceUnit.INCH));
-            lastAngle = Math.toDegrees(Math.atan2(RED_HIVE.y() - robot.y(), RED_HIVE.x() - robot.x()));
+            double bearing = Math.toDegrees(Math.atan2(
+                    RED_HIVE.y() - pose.getY(DistanceUnit.INCH),
+                    RED_HIVE.x() - pose.getX(DistanceUnit.INCH)
+            ));
+
+            lastAngle = forwardAngle - bearing
+                    + pose.getHeading(AngleUnit.DEGREES);
         }
         if(powMode % 3 != 1) {
             launcher.updateAngle(lastAngle);
@@ -170,8 +183,8 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         } else {
             Pose2D pose = pinpoint.getPosition();
             Vector2D robot = Vector2D.cartesian(pose.getX(DistanceUnit.INCH), pose.getY(DistanceUnit.INCH));
-            targetRpm1 = 14.2826 *robot.distance(RED_HIVE) + 3163.62378;
-            targetRpm2 = 14.2826 *robot.distance(RED_HIVE) + 3163.62378;
+            targetRpm1 = 14.2826 *robot.distance(RED_HIVE) + 3063.62378;
+            targetRpm2 = 14.2826 *robot.distance(RED_HIVE) + 3063.62378;
         }
         if(gamepad1.left_stick_button) {
             auto = true;
