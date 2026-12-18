@@ -65,29 +65,23 @@ public class Launcher {
     }
 
     private double modDistance(double currentAngle, double targetAngle) {
-        return AngleUnit.normalizeDegrees(targetAngle - currentAngle) / 180.0;
+        return AngleUnit.normalizeDegrees(currentAngle - targetAngle) / 180.0;
     }
 
-//    public void updateAngle(double targetAngle) {
-//        double currentAngle = getAngle();
-//        double distance = modDistance(currentAngle, targetAngle);
-//        double targetPower = interp(distance);
-//        if (Math.abs(targetPower - turretServo.getPower()) > epsilon) {
-//            turretServo.setPower(targetPower);
-//        }
-//    }
-public void updateAngle(double targetAngle) {
-    double error = AngleUnit.normalizeDegrees(targetAngle - getAngle());
-
-    double kP = 0.012;
-    double power = Range.clip(error * kP, -0.7, 0.7);
-
-    if (Math.abs(error) < 2.0) {
-        power = 0.0;
+    public void updateAngle(double targetAngle) {
+        double currentAngle = getAngle();
+        double distance = modDistance(currentAngle, targetAngle);
+        double targetPower = interp(distance);
+        if (Math.abs(targetPower - turretServo.getPower()) > epsilon) {
+            turretServo.setPower(targetPower);
+        }
     }
-
-    turretServo.setPower(power);
-}
+    public void updateAngleChat(double targetAngle) {
+        double error = AngleUnit.normalizeDegrees(targetAngle - getAngle());
+        // Positive power increases the encoder angle.
+        double power = Range.clip(0.008 * error, -0.35, 0.35);
+        turretServo.setPower(Math.abs(error) <= 2.0 ? 0.0 : power);
+    }
 
     public double findPowers(double targetAngle) {
         double currentAngle = getAngle();

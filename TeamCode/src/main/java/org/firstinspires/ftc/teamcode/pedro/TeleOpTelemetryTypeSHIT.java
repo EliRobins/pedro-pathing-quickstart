@@ -38,7 +38,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     private static final int PIPELINE_COUNT = 10;
     private static final Vector2D RED_HIVE = Vector2D.cartesian(57.5,55.5);
     private boolean pressable = true;
-    private int neg = 1;
+    private int neg = -1;
     private int powMode = 0;
     private double lastAngle;
     private Drivetrain drivetrain;
@@ -98,7 +98,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     @Override
     public void loop() {
         if(gamepad1.yWasPressed()) {
-            stopper.setPosition(stopper.getPosition() +(neg*.125));
+            stopper.setPosition(stopper.getPosition() +(neg*.16));
             neg = -neg;
         }
         if(gamepad1.aWasPressed()) {
@@ -156,7 +156,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
                 targetRpm2 += RPM_STEP;
             }
         }
-        if (gamepad2.leftBumperWasPressed()) {
+        if (gamepad1.leftBumperWasPressed()) {
             if (targetRpm1 - RPM_STEP >= 0 && targetRpm2 - RPM_STEP >= 0) {
                 pressable = false;
                 targetRpm1 -= RPM_STEP;
