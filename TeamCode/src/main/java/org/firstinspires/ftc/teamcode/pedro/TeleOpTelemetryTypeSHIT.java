@@ -38,6 +38,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
     private static final int PIPELINE_COUNT = 10;
     private static final Vector2D RED_HIVE = Vector2D.cartesian(57.5,55.5);
     private boolean pressable = true;
+    private boolean auto = false;
     private int neg = -1;
     private int powMode = 0;
     private double lastAngle;
@@ -134,6 +135,8 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         intake.setPower(Math.abs(gamepad1.left_trigger) > TURRET_STICK_DEADBAND ? gamepad1.left_trigger *.9 : 0.0);
         if (gamepad1.x) {
             transfer.setPower(0.7);
+        } else {
+            transfer.setPower(0);
         }
         drivetrain.drive(new DrivePowers(
                 gamepad1.left_stick_y,
@@ -149,19 +152,29 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
             launcher.stop();
             return;
         }
-        if (gamepad1.rightBumperWasPressed() && pressable) {
-            if (targetRpm1 + RPM_STEP <= MAX_RPM && targetRpm2 + RPM_STEP <= MAX_RPM) {
-                pressable = false;
-                targetRpm1 += RPM_STEP;
-                targetRpm2 += RPM_STEP;
+        if(!auto) {
+            if (gamepad1.rightBumperWasPressed() && pressable) {
+                if (targetRpm1 + RPM_STEP <= MAX_RPM && targetRpm2 + RPM_STEP <= MAX_RPM) {
+                    pressable = false;
+                    targetRpm1 += RPM_STEP;
+                    targetRpm2 += RPM_STEP;
+                }
             }
+            if (gamepad1.leftBumperWasPressed()) {
+                if (targetRpm1 - RPM_STEP >= 0 && targetRpm2 - RPM_STEP >= 0) {
+                    pressable = false;
+                    targetRpm1 -= RPM_STEP;
+                    targetRpm2 -= RPM_STEP;
+                }
+            }
+        } else {
+            Pose2D pose = pinpoint.getPosition();
+            Vector2D robot = Vector2D.cartesian(pose.getX(DistanceUnit.INCH), pose.getY(DistanceUnit.INCH));
+            targetRpm1 = 14.2826 *robot.distance(RED_HIVE) + 3163.62378;
+            targetRpm2 = 14.2826 *robot.distance(RED_HIVE) + 3163.62378;
         }
-        if (gamepad1.leftBumperWasPressed()) {
-            if (targetRpm1 - RPM_STEP >= 0 && targetRpm2 - RPM_STEP >= 0) {
-                pressable = false;
-                targetRpm1 -= RPM_STEP;
-                targetRpm2 -= RPM_STEP;
-            }
+        if(gamepad1.left_stick_button) {
+            auto = true;
         }
         if (!gamepad1.right_bumper && !gamepad1.left_bumper) {
             pressable = true;

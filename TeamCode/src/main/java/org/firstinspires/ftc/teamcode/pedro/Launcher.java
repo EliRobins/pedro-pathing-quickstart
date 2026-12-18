@@ -76,10 +76,10 @@ public class Launcher {
             turretServo.setPower(targetPower);
         }
     }
-    public void updateAngleChat(double targetAngle) {
-        double error = AngleUnit.normalizeDegrees(targetAngle - getAngle());
+    public void updateAngleChat(double targetAngle, double turretAngle) {
+        double error = AngleUnit.normalizeDegrees(targetAngle - turretAngle);
         // Positive power increases the encoder angle.
-        double power = Range.clip(0.008 * error, -0.35, 0.35);
+        double power = Range.clip(0.004 * error, -0.35, 0.35);
         turretServo.setPower(Math.abs(error) <= 2.0 ? 0.0 : power);
     }
 

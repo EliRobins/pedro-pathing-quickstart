@@ -41,7 +41,11 @@ public class ForChat extends OpMode {
     private int neg = -1;
     private int powMode = 0;
     private double forwardAngle;
+    private double turretAngle;
     private double lastAngle;
+    private double lastDrivenError;
+    private double lastDrivenTarget;
+    private String lastReversal = "None";
     private Drivetrain drivetrain;
 
 
@@ -72,7 +76,8 @@ public class ForChat extends OpMode {
         pinpoint = hardwareMap.tryGet(GoBildaPinpointDriver.class, "pinpoint");
         cameraExecutor = Executors.newSingleThreadExecutor();
         camera.start();
-        lastAngle = launcher.getAngle();
+        turretAngle = launcher.getAngle();
+        lastAngle = turretAngle;
         if (pinpoint != null) {
             pinpoint.setOffsets(1.2827140327513689,2.40526785062054,DistanceUnit.INCH);
             pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
@@ -91,6 +96,8 @@ public class ForChat extends OpMode {
             pinpoint.update();
         }
         telemetry.addLine("Point the turret straight forward before START");
+        turretAngle = launcher.getAngle();
+        lastAngle = turretAngle;
         showTelemetry();
     }
 
@@ -110,13 +117,13 @@ public class ForChat extends OpMode {
         }
         if (gamepad1.aWasPressed()) {
             powMode = (powMode + 1) % 3;
+            lastDrivenError = 0.0;
+            lastReversal = "None";
         }
         if (pinpoint != null) {
             pinpoint.update();
         }
-        if (!gamepad1.b) {
-            updateTurret();
-        }
+        updateTurret();
 
         updateLauncher();
 
@@ -136,6 +143,8 @@ public class ForChat extends OpMode {
         intake.setPower(Math.abs(gamepad1.left_trigger) > TURRET_STICK_DEADBAND ? gamepad1.left_trigger *.9 : 0.0);
         if (gamepad1.x) {
             transfer.setPower(0.7);
+        } else {
+            transfer.setPower(0);
         }
         drivetrain.drive(new DrivePowers(
                 gamepad1.left_stick_y,
@@ -145,6 +154,11 @@ public class ForChat extends OpMode {
     }
 
     private void updateTurret() {
+        turretAngle = launcher.getAngle();
+        if (gamepad1.b) {
+            lastDrivenError = 0.0;
+            return; // updateLauncher stops the turret.
+        }
         if (powMode == 1) {
             double power = gamepad1.right_trigger;
             launcher.setTurretPower(power > TURRET_STICK_DEADBAND ? power * MAX_TURRET_POWER : 0.0);
@@ -153,6 +167,7 @@ public class ForChat extends OpMode {
 
         if (powMode == 2) {
             if (pinpoint == null || pinpoint.getDeviceStatus() != GoBildaPinpointDriver.DeviceStatus.READY) {
+                lastDrivenError = 0.0;
                 launcher.setTurretPower(0.0);
                 return;
             }
@@ -163,7 +178,17 @@ public class ForChat extends OpMode {
         } else if (Math.abs(gamepad1.left_stick_x) > 0.5 || Math.abs(gamepad1.left_stick_y) > 0.5) {
             lastAngle = forwardAngle + Math.toDegrees(Math.atan2(-gamepad1.left_stick_x, -gamepad1.left_stick_y));
         }
-        launcher.updateAngleChat(lastAngle);
+        launcher.updateAngleChat(lastAngle, turretAngle);
+        // Keep the last two opposite corrections visible even if telemetry skips a loop.
+        if (launcher.getTurretPower() != 0.0) {
+            double error = AngleUnit.normalizeDegrees(lastAngle - turretAngle);
+            if (lastDrivenError * error < 0.0) {
+                lastReversal = String.format("error %+.1f to %+.1f deg, target shift %+.1f deg",
+                        lastDrivenError, error, AngleUnit.normalizeDegrees(lastAngle - lastDrivenTarget));
+            }
+            lastDrivenError = error;
+            lastDrivenTarget = lastAngle;
+        }
     }
 
     private void updateLauncher() {
@@ -216,11 +241,11 @@ public class ForChat extends OpMode {
     private void showTelemetry() {
         telemetry.addData("stop class", stopper.getClass());
         telemetry.addData("stop pos", stopper.getPosition());
-        double turretAngle = launcher.getAngle();
         telemetry.addData("powMode", powMode);
         if (powMode != 1) {
             telemetry.addData("Turret target", "%.1f deg", (lastAngle % 360.0 + 360.0) % 360.0);
             telemetry.addData("Turret error", "%+.1f deg", AngleUnit.normalizeDegrees(lastAngle - turretAngle));
+            telemetry.addData("Last reversal", lastReversal);
         }
         telemetry.addLine("D-pad up/down: ML  |  Y/A: ML2  |  Bumpers: both RPMs");
         telemetry.addLine("A: 0 left stick / 1 right trigger / 2 red hive  |  B: stop launcher and turret");
