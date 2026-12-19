@@ -35,16 +35,24 @@ public class Launcher {
     }
 
     public double interp(double t) {
-        if (t >= 0) {
-            if (t < q1) {
-                return 0.0;
-            } else if (t < q2) {
-                return m;
-            } else {
-                return 1.0;
-            }
-        } else{
+        final double linearStart = 0.03;
+        final double fullPowerAt = 0.5;
+        final double startPower = 0.2;
+
+        if (!Double.isFinite(t)) {
+            return 0.0;
+        }
+        if (t < 0) {
             return -interp(-t);
+        }
+        if (t < linearStart) {
+            double p = t / linearStart;
+            return startPower * p * p;
+        } else if (t < fullPowerAt) {
+            double p = fullPowerAt - linearStart;
+            return startPower + (1.0 - startPower) * (t - linearStart) / p;
+        } else {
+            return 1.0;
         }
     }
 
@@ -69,12 +77,8 @@ public class Launcher {
     }
 
     public void updateAngle(double targetAngle) {
-        double currentAngle = getAngle();
-        double distance = modDistance(currentAngle, targetAngle);
-        double targetPower = interp(distance);
-        if (Math.abs(targetPower - turretServo.getPower()) > epsilon) {
-            turretServo.setPower(targetPower);
-        }
+        double distance = modDistance(getAngle(), targetAngle);
+        turretServo.setPower(interp(distance));
     }
     public void updateAngleChat(double targetAngle, double turretAngle) {
         double error = AngleUnit.normalizeDegrees(targetAngle - turretAngle);

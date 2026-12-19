@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.pedro;
 
 import static java.lang.Math.PI;
 import static java.lang.Math.atan2;
-
+import com.pedropathing.revhub.localizers.PinpointConfig;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.drivetrain.Drivetrain;
 import com.pedropathing.math.Vector2D;
@@ -74,9 +74,20 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
         camera.start();
         lastAngle = launcher.getAngle();
         if (pinpoint != null) {
-            pinpoint.setOffsets(1.2827140327513689,2.40526785062054,DistanceUnit.INCH);
-            pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-            pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.REVERSED, GoBildaPinpointDriver.EncoderDirection.FORWARD);
+            PinpointConfig cfg = Constants.localizerConfig;
+
+            pinpoint.setOffsets(
+                    cfg.xPodOffset.get(),
+                    cfg.yPodOffset.get(),
+                    cfg.offsetUnits.get()
+            );
+
+            pinpoint.setEncoderResolution(cfg.podType.get());
+
+            pinpoint.setEncoderDirections(
+                    cfg.xPodDirection.get(),
+                    cfg.yPodDirection.get()
+            );
             pinpoint.setPosition(new Pose2D(
                     DistanceUnit.INCH, 9, 7.5,
                     AngleUnit.DEGREES, 90.0));
@@ -152,7 +163,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
             transfer.setPower(0);
         }
         drivetrain.drive(new DrivePowers(
-                gamepad1.left_stick_y,
+                -gamepad1.left_stick_y,
                 -gamepad1.left_stick_x,
                 -gamepad1.right_stick_x
         ), true);
