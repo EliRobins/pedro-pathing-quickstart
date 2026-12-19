@@ -35,8 +35,8 @@ public class Launcher {
     }
 
     public double interp(double t) {
-        final double linearStart = 0.03;
-        final double fullPowerAt = 0.5;
+        final double linearStart = 0.05;
+        final double fullPowerAt = 0.2;
         final double startPower = 0.2;
 
         if (!Double.isFinite(t)) {

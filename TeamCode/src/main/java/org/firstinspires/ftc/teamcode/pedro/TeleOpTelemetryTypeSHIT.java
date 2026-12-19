@@ -91,6 +91,7 @@ public class TeleOpTelemetryTypeSHIT extends OpMode {
             pinpoint.setPosition(new Pose2D(
                     DistanceUnit.INCH, 9, 7.5,
                     AngleUnit.DEGREES, 90.0));
+            pinpoint.recalibrateIMU();
         }
     }
 
